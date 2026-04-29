@@ -1,0 +1,106 @@
+"""Simple job description scraper using trafilatura for HTML cleaning."""
+
+import os
+from pathlib import Path
+from typing import Optional
+
+import requests
+import trafilatura
+import yaml
+
+
+def fetch_and_parse(url: str) -> Optional[str]:
+    """
+    Fetch a URL and extract clean text using trafilatura.
+
+    Args:
+        url: The URL to fetch
+
+    Returns:
+        Cleaned text content or None if extraction fails
+    """
+    try:
+        # Fetch the URL with a timeout
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+
+        # Use trafilatura to extract main content
+        extracted = trafilatura.extract(response.text)
+        return extracted
+    except requests.RequestException as e:
+        print(f"Error fetching URL {url}: {e}")
+        return None
+    except Exception as e:
+        print(f"Error processing URL {url}: {e}")
+        return None
+
+
+def save_job_to_yaml(url: str, description: str, output_dir: str = "raw_data") -> bool:
+    """
+    Save job data to a YAML file.
+
+    Args:
+        url: The job posting URL
+        description: The extracted job description
+        output_dir: Directory to save the YAML file
+
+    Returns:
+        True if successful, False otherwise
+    """
+    try:
+        # Ensure output directory exists
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+
+        # Find the next available job number
+        existing_files = list(Path(output_dir).glob("job*.yaml"))
+        next_num = len(existing_files) + 1
+
+        # Create the data structure
+        job_data = {"url": url, "description": description}
+
+        # Save to YAML file
+        output_file = Path(output_dir) / f"job{next_num}.yaml"
+        with open(output_file, "w") as f:
+            yaml.dump(job_data, f, default_flow_style=False, allow_unicode=True)
+
+        print(f"Saved job to {output_file}")
+        return True
+    except Exception as e:
+        print(f"Error saving job data: {e}")
+        return False
+
+
+def scrape_job(url: str, output_dir: str = "raw_data") -> bool:
+    """
+    Main function to scrape a job posting from URL and save as YAML.
+
+    Args:
+        url: The job posting URL
+        output_dir: Directory to save the YAML file
+
+    Returns:
+        True if successful, False otherwise
+    """
+    print(f"Scraping: {url}")
+    description = fetch_and_parse(url)
+
+    if not description:
+        print("Failed to extract content from URL")
+        return False
+
+    return save_job_to_yaml(url, description, output_dir)
+
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) < 2:
+        print("Usage: python scraper.py <url> [output_dir]")
+        print("Example: python scraper.py https://example.com/job raw_data")
+        sys.exit(1)
+
+    url = sys.argv[1]
+    output_dir = sys.argv[2] if len(sys.argv) > 2 else "raw_data"
+
+    success = scrape_job(url, output_dir)
+    sys.exit(0 if success else 1)

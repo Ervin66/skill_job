@@ -5,7 +5,7 @@ import yaml
 
 from src.agents.extractor import extract_batch_job_infos
 from src.db.client import init_db, save_job
-from src.db.queries import get_all_jobs, get_skills_summary, get_table_stats
+from src.db.queries import get_all_jobs, get_skills_summary, get_table_stats, url_exists
 
 
 def load_job_descriptions():
@@ -33,10 +33,23 @@ def main():
         print("No job descriptions found in raw_data folder")
         return
 
-    job_descriptions = [job["description"] for job in job_data_list]
+    # Filter out jobs that already exist in the database
+    new_jobs = [job for job in job_data_list if not url_exists(db, job.get("url"))]
+
+    if not new_jobs:
+        print("All jobs already exist in the database")
+        return
+
+    print(
+        f"Processing {len(new_jobs)} new job(s) (skipped {len(job_data_list) - len(new_jobs)} existing)"
+    )
+
+    # Extract job specs using batch processing for new jobs only
+    job_descriptions = [job["description"] for job in new_jobs]
     job_specs = extract_batch_job_infos(job_descriptions)
 
-    for job_spec, job_data in zip(job_specs, job_data_list):
+    # Save all new results to database
+    for job_spec, job_data in zip(job_specs, new_jobs):
         save_job(
             db,
             title=job_spec.title,

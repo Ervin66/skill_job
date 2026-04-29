@@ -10,5 +10,10 @@ Extract:
 - seniority: infer from years of experience and language used
 - remote_policy: infer from location/flexibility language
 
+Rules:
+- Always lowercase skills
+- Use full names: "machine learning" not "ML"
+- Never use abbreviations: "natural language processing" not "NLP"
+
 Job description:
 """

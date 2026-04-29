@@ -6,10 +6,14 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "openrouter>=0.9.1",
+    "pandas>=3.0.2",
+    "plotly>=6.7.0",
     "pydantic-ai>=1.87.0",
     "pydantic>=2.5.0",
     "pyyaml>=6.0.3",
     "requests>=2.30.0",
+    "streamlit>=1.57.0",
     "tiktoken>=0.12.0",
+    "trafilatura>=2.0.0",
 ]
 

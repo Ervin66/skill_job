@@ -13,3 +13,4 @@ AGENTS.md
 
 raw_data/*
 .env
+*.db
