@@ -14,6 +14,7 @@ Rules:
 - Always lowercase skills
 - Use full names: "machine learning" not "ML"
 - Never use abbreviations: "natural language processing" not "NLP"
+- Translate skills to English if needed
 
 Job description:
 """

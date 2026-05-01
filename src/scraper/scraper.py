@@ -2,11 +2,17 @@
 
 import os
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Tuple
 
 import requests
 import trafilatura
 import yaml
+
+
+def get_project_root() -> Path:
+    """Get the project root directory."""
+    # This file is at src/scraper/scraper.py, so go up 3 levels
+    return Path(__file__).parent.parent.parent.absolute()
 
 
 def fetch_and_parse(url: str) -> Optional[str]:
@@ -35,58 +41,63 @@ def fetch_and_parse(url: str) -> Optional[str]:
         return None
 
 
-def save_job_to_yaml(url: str, description: str, output_dir: str = "raw_data") -> bool:
+def save_job_to_yaml(url: str, description: str, output_dir: str = "raw_data") -> Tuple[bool, Optional[str], Optional[str]]:
     """
     Save job data to a YAML file.
 
     Args:
         url: The job posting URL
         description: The extracted job description
-        output_dir: Directory to save the YAML file
+        output_dir: Directory to save the YAML file (relative to project root)
 
     Returns:
-        True if successful, False otherwise
+        Tuple of (success: bool, file_path: str or None, error_message: str or None)
     """
     try:
+        # Use absolute path based on project root
+        project_root = get_project_root()
+        output_path = project_root / output_dir
+
         # Ensure output directory exists
-        Path(output_dir).mkdir(parents=True, exist_ok=True)
+        output_path.mkdir(parents=True, exist_ok=True)
 
         # Find the next available job number
-        existing_files = list(Path(output_dir).glob("job*.yaml"))
+        existing_files = list(output_path.glob("job*.yaml"))
         next_num = len(existing_files) + 1
 
         # Create the data structure
         job_data = {"url": url, "description": description}
 
         # Save to YAML file
-        output_file = Path(output_dir) / f"job{next_num}.yaml"
+        output_file = output_path / f"job{next_num}.yaml"
         with open(output_file, "w") as f:
             yaml.dump(job_data, f, default_flow_style=False, allow_unicode=True)
 
-        print(f"Saved job to {output_file}")
-        return True
+        file_path = str(output_file)
+        print(f"Saved job to {file_path}")
+        return True, file_path, None
     except Exception as e:
-        print(f"Error saving job data: {e}")
-        return False
+        error_msg = f"Error saving job data: {str(e)}"
+        print(error_msg)
+        return False, None, error_msg
 
 
-def scrape_job(url: str, output_dir: str = "raw_data") -> bool:
+def scrape_job(url: str, output_dir: str = "raw_data") -> Tuple[bool, Optional[str], Optional[str]]:
     """
     Main function to scrape a job posting from URL and save as YAML.
-
+    
     Args:
         url: The job posting URL
         output_dir: Directory to save the YAML file
-
+        
     Returns:
-        True if successful, False otherwise
+        Tuple of (success: bool, file_path: str or None, error_message: str or None)
     """
     print(f"Scraping: {url}")
     description = fetch_and_parse(url)
-
+    
     if not description:
-        print("Failed to extract content from URL")
-        return False
+        return False, None, "Failed to extract content from URL"
 
     return save_job_to_yaml(url, description, output_dir)
 
@@ -102,5 +113,4 @@ if __name__ == "__main__":
     url = sys.argv[1]
     output_dir = sys.argv[2] if len(sys.argv) > 2 else "raw_data"
 
-    success = scrape_job(url, output_dir)
-    sys.exit(0 if success else 1)
+    success, file_path, error = scrape_job(url, output_dir)
